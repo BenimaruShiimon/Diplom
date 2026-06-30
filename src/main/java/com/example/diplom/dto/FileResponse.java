@@ -1,4 +1,3 @@
 package com.example.diplom.dto;
 
-public class FileResponse {
-}
+public record FileResponse(String filename, Long size) {}

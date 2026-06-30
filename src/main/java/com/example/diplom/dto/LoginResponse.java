@@ -1,4 +1,5 @@
 package com.example.diplom.dto;
 
-public class LoginResponse {
-}
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+public record LoginResponse(@JsonProperty("auth-token") String authToken) {}

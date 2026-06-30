@@ -1,4 +1,3 @@
 package com.example.diplom.dto;
 
-public class ErrorResponse {
-}
+public record ErrorResponse(String message, Integer id) {}
