@@ -1,3 +1,30 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /cloud
+
 spring:
   application:
     name: diplom
+  datasource:
+    url: jdbc:postgresql://localhost:5432/clouddb
+    username: clouduser
+    password: cloudpassword
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: t
+
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+
+  storage:
+    location: ./uploaded-files
+
+  cors:
+    allowed-origin: http://localhost:8081
