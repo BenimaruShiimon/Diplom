@@ -1,4 +1,4 @@
-package com.example.diplom.entity.repository;
+package com.example.diplom.repository;
 
 import com.example.diplom.entity.FileEntity;
 import com.example.diplom.entity.User;

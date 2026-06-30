@@ -1,4 +1,4 @@
-package com.example.diplom.entity.repository;
+package com.example.diplom.repository;
 
 import com.example.diplom.entity.Token;
 import org.springframework.data.jpa.repository.JpaRepository;
