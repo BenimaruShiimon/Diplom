@@ -37,5 +37,5 @@ public class FileEntity {
     private String contentType;
 
     @Column(name = "created_at", nullable = false)
-    private LocalDateTime created_at = LocalDateTime.now();
+    private LocalDateTime createdAt = LocalDateTime.now();
 }
