@@ -28,7 +28,3 @@ storage:
 
 cors:
   allowed-origin: http://localhost:8081
-
-  logging:
-    level:
-      org.springframework.security: DEBUG

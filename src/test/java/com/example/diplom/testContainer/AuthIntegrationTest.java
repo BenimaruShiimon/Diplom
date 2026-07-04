@@ -1,0 +1,134 @@
+package com.example.diplom.testContainer;
+
+import com.example.diplom.entity.User;
+import com.example.diplom.repository.TokenRepository;
+import com.example.diplom.repository.UserRepository;
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@DisplayName("Интеграционные тесты авторизации")
+class AuthIntegrationTest {
+
+    @Autowired
+    private WebApplicationContext webApplicationContext;
+
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private TokenRepository tokenRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @BeforeEach
+    void setUp() {
+        tokenRepository.deleteAll();
+        userRepository.deleteAll();
+
+        User user = new User();
+        user.setLogin("integrationuser");
+        user.setPasswordHash(passwordEncoder.encode("password123"));
+        userRepository.save(user);
+
+        this.mockMvc = MockMvcBuilders
+                .webAppContextSetup(webApplicationContext)
+                .apply(springSecurity())
+                .build();
+    }
+
+    @Test
+    @DisplayName("Успешный логин возвращает auth-token")
+    void login_withValidCredentials_returnsToken() throws Exception {
+        String requestJson = "{\"login\":\"integrationuser\",\"password\":\"password123\"}";
+
+        mockMvc.perform(post("/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson))
+                .andDo(print())
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Логин с неверным паролем возвращает 401")
+    void login_withWrongPassword_returns401() throws Exception {
+        String requestJson = "{\"login\":\"integrationuser\",\"password\":\"wrongpassword\"}";
+
+        mockMvc.perform(post("/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    @DisplayName("Полный цикл: логин -> запрос с токеном -> логаут -> запрос без токена")
+    void fullAuthCycle_loginThenLogout() throws Exception {
+        String requestJson = "{\"login\":\"integrationuser\",\"password\":\"password123\"}";
+
+        // 1. Логин — получаем токен
+        MvcResult loginResult = mockMvc.perform(post("/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String responseBody = loginResult.getResponse().getContentAsString();
+        String token = JsonPath.read(responseBody, "$['auth-token']");
+        assertThat(token).isNotBlank();
+
+        // 2. Запрос с токеном — ожидаем 200 (список пустой, но авторизован)
+        mockMvc.perform(get("/list")
+                        .header("auth-token", token))
+                .andExpect(status().isOk());
+
+        // 3. Логаут
+        mockMvc.perform(post("/logout")
+                        .header("auth-token", token))
+                .andExpect(status().isOk());
+
+        // 4. Повторный запрос с тем же токеном — должен быть 401
+        mockMvc.perform(get("/list")
+                        .header("auth-token", token))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Запрос без токена возвращает 401")
+    void request_withoutToken_returns401() throws Exception {
+        mockMvc.perform(get("/cloud/list"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @AfterEach
+    void tearDown() {
+        tokenRepository.deleteAll();
+        userRepository.deleteAll();
+
+        User testuser = new User();
+        testuser.setLogin("testuser");
+        testuser.setPasswordHash(passwordEncoder.encode("password"));
+        userRepository.save(testuser);
+    }
+}

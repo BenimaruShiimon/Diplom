@@ -22,6 +22,7 @@ import java.util.Optional;
 @Component
 @RequiredArgsConstructor
 public class TokenAuthFilter extends OncePerRequestFilter {
+
     private final TokenRepository tokenRepository;
     private final ObjectMapper objectMapper;
 
@@ -29,11 +30,14 @@ public class TokenAuthFilter extends OncePerRequestFilter {
     public static final String LOGIN_PATH = "/login";
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        if (request.getServletPath().equals(LOGIN_PATH)) {
-            filterChain.doFilter(request, response);
-            return;
-        }
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return request.getRequestURI().endsWith("/login");
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request,
+                                    HttpServletResponse response,
+                                    FilterChain filterChain) throws ServletException, IOException {
 
         String tokenValue = request.getHeader(AUTH_HEADER);
         if (tokenValue == null || tokenValue.isBlank()) {
@@ -47,8 +51,8 @@ public class TokenAuthFilter extends OncePerRequestFilter {
             return;
         }
 
-        UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
-                tokenValue, null, Collections.emptyList());
+        UsernamePasswordAuthenticationToken authenticationToken =
+                new UsernamePasswordAuthenticationToken(tokenValue, null, Collections.emptyList());
 
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authenticationToken);
