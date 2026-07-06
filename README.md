@@ -128,35 +128,40 @@ Base URL: `http://localhost:8080/cloud`
 
 **Логин:**
 ```bash
-curl -X POST http://localhost:8080/cloud/login \
+TOKEN=$(curl -s -X POST http://localhost:8080/cloud/login \
   -H "Content-Type: application/json" \
-  -d '{"login":"user@example.com","password":"password"}'
+  -d '{"login":"user@example.com","password":"password"}' \
+  | jq -r '.["auth-token"]')
+
+echo $TOKEN
 ```
 
 **Загрузка файла:**
 ```bash
+echo "hello" > test.txt
+
 curl -X POST "http://localhost:8080/cloud/file?filename=test.txt" \
-  -H "auth-token: <token>" \
-  -F "file=@/path/to/test.txt"
+  -H "auth-token: $TOKEN" \
+  -F "file=@test.txt"
 ```
 
 **Список файлов:**
 ```bash
-curl "http://localhost:8080/cloud/list" \
-  -H "auth-token: <token>"
+curl http://localhost:8080/cloud/list \
+  -H "auth-token: $TOKEN"
 ```
 
 **Скачивание файла:**
 ```bash
 curl "http://localhost:8080/cloud/file?filename=test.txt" \
-  -H "auth-token: <token>" \
+  -H "auth-token: $TOKEN" \
   --output downloaded.txt
 ```
 
 **Переименование:**
 ```bash
 curl -X PUT "http://localhost:8080/cloud/file?filename=test.txt" \
-  -H "auth-token: <token>" \
+  -H "auth-token: $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"name":"renamed.txt"}'
 ```
@@ -164,13 +169,13 @@ curl -X PUT "http://localhost:8080/cloud/file?filename=test.txt" \
 **Удаление:**
 ```bash
 curl -X DELETE "http://localhost:8080/cloud/file?filename=renamed.txt" \
-  -H "auth-token: <token>"
+  -H "auth-token: $TOKEN"
 ```
 
 **Логаут:**
 ```bash
 curl -X POST http://localhost:8080/cloud/logout \
-  -H "auth-token: <token>"
+  -H "auth-token: $TOKEN"
 ```
 
 ## Настройка
