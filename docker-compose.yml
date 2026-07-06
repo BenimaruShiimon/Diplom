@@ -16,5 +16,23 @@ services:
       timeout: 5s
       retries: 5
 
+  backend:
+    build: .
+    container_name: cloud-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/clouddb
+      SPRING_DATASOURCE_USERNAME: clouduser
+      SPRING_DATASOURCE_PASSWORD: cloudpassword
+      STORAGE_LOCATION: /data/files
+      CORS_ALLOWED_ORIGIN: http://localhost:8081
+    ports:
+      - "8080:8080"
+    volumes:
+      - files_data:/data/files
+
 volumes:
   postgres_data:
+  files_data:
