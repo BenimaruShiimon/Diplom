@@ -128,3 +128,17 @@ databaseChangeLog:
               - column:
                   name: password_hash
                   value: $2b$10$FqwJqmETE7YXU7sbv0M7lu4sONw0OjeL45AbPyEOuFDtyYbFqYIui
+
+  - changeSet:
+      id: 006-seed-email-user
+      author: Avraam Lefterov
+      changes:
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: login
+                  value: user@example.com
+              - column:
+                  name: password_hash
+                  value: $2b$10$FqwJqmETE7YXU7sbv0M7lu4sONw0OjeL45AbPyEOuFDtyYbFqYIui
